@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine 5: IEEE-754 Decimal64 Floating-Point Machine</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>Machine 5: Decimal64 Floating-Point Machine</h1>
+    <p class="subtitle">IEEE-754 decimal double precision &middot; CSARCH2 Simulation Project 2</p>
+  </header>
+
+  <main>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" data-panel="convert" aria-selected="true">1. Convert</button>
+      <button type="button" role="tab" class="tab" data-panel="rounding" aria-selected="false">2. Rounding methods</button>
+      <button type="button" role="tab" class="tab" data-panel="arithmetic" aria-selected="false">3. Subtraction &amp; division</button>
+    </nav>
+
+    <section id="convert" class="panel" role="tabpanel" aria-labelledby="convert-title">
+      <h2 id="convert-title">Decimal &rarr; Decimal64</h2>
+      <form id="convert-form" class="form-grid" novalidate>
+        <label class="wide">
+          Decimal number
+          <input type="text" id="convert-input" placeholder="e.g. -1.234567e15, 0.5, NaN, Infinity" autocomplete="off">
+          <small>Plain decimal or e-notation; NaN and &plusmn;Infinity are accepted</small>
+        </label>
+        <label>
+          Rounding mode (inputs with more than 16 digits)
+          <select id="convert-mode" class="mode-select"></select>
+        </label>
+        <div class="actions"><button type="submit">Convert</button></div>
+      </form>
+      <div class="errors" role="alert" hidden></div>
+      <div class="output">
+        <h3>Representation</h3>
+        <table class="fields" id="convert-fields"></table>
+        <dl class="result">
+          <dt>Binary</dt><dd id="convert-binary" class="mono">&ndash;</dd>
+          <dt>Hexadecimal</dt><dd id="convert-hex" class="mono">&ndash;</dd>
+        </dl>
+        <h3>Steps</h3>
+        <ol id="convert-steps" class="steps"></ol>
+      </div>
+    </section>
+
+    <section id="rounding" class="panel" role="tabpanel" aria-labelledby="rounding-title" hidden>
+      <h2 id="rounding-title">Rounding methods</h2>
+      <form id="rounding-form" class="form-grid" novalidate>
+        <label class="wide">
+          Number
+          <input type="text" id="rounding-input" placeholder="e.g. 2.345 or 0.100101110" autocomplete="off">
+        </label>
+        <label>
+          Input format
+          <select id="rounding-base">
+            <option value="decimal">Decimal</option>
+            <option value="binary">Binary</option>
+          </select>
+        </label>
+        <label>
+          Digits (or bits) to keep
+          <input type="number" id="rounding-digits" value="3" min="1" step="1">
+          <small>Significant digits</small>
+        </label>
+        <div class="actions"><button type="submit">Round</button></div>
+      </form>
+      <div class="errors" role="alert" hidden></div>
+      <div class="output">
+        <table class="results" id="rounding-results"></table>
+      </div>
+    </section>
+
+    <section id="arithmetic" class="panel" role="tabpanel" aria-labelledby="arithmetic-title" hidden>
+      <h2 id="arithmetic-title">Subtraction and division (GRS method)</h2>
+      <form id="arithmetic-form" class="form-grid" novalidate>
+        <label class="wide">
+          Operand A
+          <span class="inline">
+            <input type="text" id="operand-a" placeholder="decimal or 16-digit hex" autocomplete="off">
+            <select id="operand-a-format" aria-label="Operand A format">
+              <option value="decimal">Decimal</option>
+              <option value="hex">IEEE hex</option>
+            </select>
+          </span>
+        </label>
+        <label class="wide">
+          Operand B
+          <span class="inline">
+            <input type="text" id="operand-b" placeholder="decimal or 16-digit hex" autocomplete="off">
+            <select id="operand-b-format" aria-label="Operand B format">
+              <option value="decimal">Decimal</option>
+              <option value="hex">IEEE hex</option>
+            </select>
+          </span>
+        </label>
+        <label>
+          Operation
+          <select id="operation">
+            <option value="subtract">Subtraction (A &minus; B)</option>
+            <option value="divide">Division (A &divide; B)</option>
+          </select>
+        </label>
+        <label>
+          Rounding mode
+          <select id="arithmetic-mode" class="mode-select"></select>
+        </label>
+        <div class="actions"><button type="submit">Calculate</button></div>
+      </form>
+      <div class="errors" role="alert" hidden></div>
+      <div class="output">
+        <h3>Step-by-step solution</h3>
+        <ol id="arithmetic-steps" class="steps"></ol>
+        <h3>Final result</h3>
+        <dl class="result">
+          <dt>Decimal</dt><dd id="result-decimal" class="mono">&ndash;</dd>
+          <dt>Binary</dt><dd id="result-binary" class="mono">&ndash;</dd>
+          <dt>Hexadecimal</dt><dd id="result-hex" class="mono">&ndash;</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/rounding.js"></script>
+  <script src="js/decimal64.js"></script>
+  <script src="js/arithmetic.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
