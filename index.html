@@ -27,6 +27,10 @@
           <input type="text" id="convert-input" placeholder="e.g. -1.234567e15, 0.5, NaN, Infinity" autocomplete="off">
           <small>Plain decimal or e-notation; NaN and &plusmn;Infinity are accepted</small>
         </label>
+        <label>
+          Rounding mode (inputs with more than 16 digits)
+          <select id="convert-mode" class="mode-select"></select>
+        </label>
         <div class="actions"><button type="submit">Convert</button></div>
       </form>
       <div class="errors" role="alert" hidden></div>
