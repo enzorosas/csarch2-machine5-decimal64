@@ -17,7 +17,17 @@
 
   /** Table with one column per Decimal64 field, from Decimal64.encodeDecimal64(). */
   function renderFields(table, encoding) {
-    // TODO
+    const columns = [
+      ['sign', 'Sign (1)', encoding.sign],
+      ['combination', 'Combination (5)', encoding.combination],
+      ['exponent', 'Exponent continuation (8)', encoding.exponentContinuation],
+      // show the 50 coefficient bits as five 10-bit declets
+      ['coefficient', 'Coefficient continuation (50)', encoding.coefficientContinuation.match(/.{10}/g).join(' ')],
+    ];
+    table.replaceChildren(
+      el('thead', {}, el('tr', {}, columns.map(([, title]) => el('th', { textContent: title })))),
+      el('tbody', {}, el('tr', {}, columns.map(([className, , bits]) => el('td', { className, textContent: bits })))),
+    );
   }
 
   /** Numbered step-by-step list. */

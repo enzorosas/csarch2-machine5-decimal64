@@ -14,12 +14,23 @@
     });
   }
 
-  /**
-   * Feature 1. Use Decimal64.convertDecimal($('convert-input').value, $('convert-mode').value),
-   * then show the fields, binary, hex and steps (or the error).
-   */
+  /** Feature 1: convert the typed number and show the fields, binary, hex and steps (or the error). */
   function onConvert() {
-    // TODO
+    const result = Decimal64.convertDecimal($('convert-input').value, $('convert-mode').value);
+    ui.showErrors(errorsOf('convert'), result.error ? [result.error] : []);
+
+    if (result.error) {
+      // clear the previous answer so it is not mistaken for this input's result
+      $('convert-fields').replaceChildren();
+      $('convert-binary').textContent = '–';
+      $('convert-hex').textContent = '–';
+      ui.renderSteps($('convert-steps'), []);
+      return;
+    }
+    ui.renderFields($('convert-fields'), result.encoding);
+    $('convert-binary').textContent = result.encoding.binary;
+    $('convert-hex').textContent = '0x' + result.encoding.hex;
+    ui.renderSteps($('convert-steps'), result.steps);
   }
 
   /** Feature 2. Use Rounding.roundNumberText with the input, base and digit count. */

@@ -29,8 +29,30 @@
    * @returns {bigint} the rounded `kept`; it can gain one digit (e.g. 999 -> 1000), so the caller renormalizes
    */
   function roundWithGRS({ sign, kept, guard, round, sticky, mode, radix = 10 }) {
-    // TODO
-    throw new Error('roundWithGRS is not implemented yet.');
+    const inexact = guard !== 0 || round !== 0 || sticky !== 0;
+    const half = radix / 2;
+    let increment; // whether the magnitude goes up by one unit in the last kept place
+
+    switch (mode) {
+      case 'truncate':
+        increment = false;
+        break;
+      case 'up': // toward +infinity: only positive numbers grow in magnitude
+        increment = inexact && sign === 0;
+        break;
+      case 'down': // toward -infinity: only negative numbers grow in magnitude
+        increment = inexact && sign === 1;
+        break;
+      case 'nearest-even': {
+        const aboveHalf = guard > half || (guard === half && (round !== 0 || sticky !== 0));
+        const tie = guard === half && round === 0 && sticky === 0;
+        increment = aboveHalf || (tie && kept % 2n === 1n);
+        break;
+      }
+      default:
+        throw new Error(`Unknown rounding mode "${mode}".`);
+    }
+    return increment ? kept + 1n : kept;
   }
 
   /**
