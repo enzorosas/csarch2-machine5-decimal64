@@ -20,7 +20,7 @@ The machine is a web page that works with IEEE-754 Decimal64 (decimal double pre
 | Spec requirement | Where it is in the app | Status |
 |---|---|---|
 | 1. Convert decimal → Decimal64, output in binary (with spacing) and hex, including special cases | Convert tab | Done |
-| 2. Rounding methods (chopping, round up, round down, round to nearest ties-to-even) for decimal or binary input and a target number of digits | Rounding methods tab | In progress |
+| 2. Rounding methods (chopping, round up, round down, round to nearest ties-to-even) for decimal or binary input and a target number of digits | Rounding methods tab | Done |
 | 3. Subtraction and division with the GRS method, operands in decimal or IEEE hex, step-by-step solution, result in decimal, binary and hex | Subtraction & division tab | Done |
 
 ## Specifications
@@ -46,6 +46,7 @@ Open the live site, or open `index.html` in a browser. The tests run with Node:
 
 ```
 node tests/decimal64.test.js
+node tests/rounding.test.js
 node tests/arithmetic.test.js
 ```
 
@@ -57,7 +58,7 @@ js/decimal64.js     parsing, normalizing, DPD, encode/decode (no DOM code)
 js/arithmetic.js    subtraction and division (no DOM code)
 js/ui.js            rendering
 js/main.js          form handling and tabs
-tests/              Node tests for convert and arithmetic
+tests/              Node tests for convert, rounding and arithmetic
 screenshots/        program output for each test case
 ```
 
@@ -84,9 +85,15 @@ Rounding is the nearest-even default unless the row says otherwise.
 | 15 | Division by zero | −1 ÷ 0 | −Infinity, 0xF800000000000000 | [15](screenshots/15-divide-by-zero.jpg) |
 | 16 | Division 0 ÷ 0 | 0 ÷ 0 | NaN, 0x7C00000000000000 | [16](screenshots/16-divide-zero-by-zero.jpg) |
 | 17 | Invalid hex operand | 22380000000000G1 | Error message, no output | [17](screenshots/17-invalid-hex.jpg) |
-| | Rounding (decimal, tie) | _pending_ | | |
-| | Rounding (negative) | _pending_ | | |
-| | Rounding (binary) | _pending_ | | |
+| 18 | Rounding (decimal tie, even stays) | 12.345, 4 digits | Chop 12.34, up 12.35, down 12.34, ties-to-even 12.34 | [18](screenshots/18-round-tie-even-stays.jpg) |
+| 19 | Rounding (decimal tie, odd goes up) | 12.355, 4 digits | Chop 12.35, up 12.36, down 12.35, ties-to-even 12.36 | [19](screenshots/19-round-tie-odd-goes-up.jpg) |
+| 20 | Rounding (carry into a new digit) | 9.99, 2 digits | Chop 9.9, up 10, down 9.9, ties-to-even 10 | [20](screenshots/20-round-carry.jpg) |
+| 21 | Rounding (negative) | −0.7783, 2 digits | Chop −0.77, up −0.77, down −0.78, ties-to-even −0.78 | [21](screenshots/21-round-negative.jpg) |
+| 22 | Rounding (binary tie) | 1.0110, 3 bits | Chop 1.01, up 1.10, down 1.01, ties-to-even 1.10 | [22](screenshots/22-round-binary-tie.jpg) |
+| 23 | Rounding (negative binary tie) | −101.11, 4 bits | Chop −101.1, up −101.1, down −110.0, ties-to-even −110.0 | [23](screenshots/23-round-binary-negative.jpg) |
+| 24 | Rounding (more digits than the input) | 12, 5 digits | 12.000 for all four | [24](screenshots/24-round-pad-zeros.jpg) |
+| 25 | Rounding (invalid binary) | 1.2 as binary | Error message, no output | [25](screenshots/25-round-invalid-binary.jpg) |
+| 26 | Rounding (invalid digit count) | 1.5, 0 digits | Error message, no output | [26](screenshots/26-round-invalid-digits.jpg) |
 
 ## Analysis
 
@@ -100,7 +107,7 @@ Rounding is the nearest-even default unless the row says otherwise.
 
 **Special cases.** Infinity − Infinity and 0 ÷ 0 have no meaningful value and give NaN. A non-zero number divided by zero gives Infinity, and its sign follows the usual sign rule (test 15). NaN and Infinity use the reserved combination fields `11111` and `11110`, and the rest of their bits are zero.
 
-_Rounding methods (feature 2): pending._
+**Rounding methods.** The number is cut after the requested number of significant digits (or bits), and the first dropped digit is the guard. Chopping always drops it. Round up and round down move toward +∞ and −∞, so for negative numbers they swap roles compared with positives: −0.7783 rounds *up* to −0.77 and *down* to −0.78 (test 21). Ties-to-even only matters when the dropped part is exactly half (5 then zeros in decimal, 1 then zeros in binary). Tests 18 and 19 are the same tie with an even and an odd last digit: 12.345 stays at 12.34, while 12.355 goes up to 12.36. Binary works the same way with half = 1 (tests 22 and 23). Rounding up can carry into a new digit, as 9.99 → 10 shows (test 20). When more digits are asked for than the input has, the result is padded with zeros instead of rounded (test 24).
 
 ## Screenshots
 
