@@ -236,8 +236,33 @@
    * @returns {{value:object, error:null}|{value:null, error:string}}
    */
   function decodeDecimal64(hex) {
-    // TODO
-    return { value: null, error: 'Hex input is not implemented yet.' };
+  const shown = String(hex).trim();
+    const cleaned = shown.replace(/^0x/i, '').replace(/[\s_]/g, '');
+    if (!/^[0-9a-f]{16}$/i.test(cleaned)) {
+      return { value: null, error: `"${shown}" is not a valid Decimal64 hex value. Enter exactly 16 hexadecimal digits, e.g. 2238000000000001.` };
+    }
+    const bits = BigInt('0x' + cleaned).toString(2).padStart(64, '0');
+    const sign = Number(bits[0]);
+    const combination = bits.slice(1, 6);
+    const exponentContinuation = bits.slice(6, 14);
+    const coefficientContinuation = bits.slice(14);
+
+    if (combination === '11110') return { value: infinity(sign), error: null };
+    if (combination === '11111') return { value: nan(), error: null };
+
+    // Reverse of encodeDecimal64: MSD 0-7 -> ab cde, MSD 8-9 -> 11 ab e.
+    let exponentTop;
+    let msd;
+    if (combination.slice(0, 2) !== '11') {
+      exponentTop = combination.slice(0, 2);
+      msd = parseInt(combination.slice(2), 2);
+    } else {
+      exponentTop = combination.slice(2, 4);
+      msd = 8 + Number(combination[4]);
+    }
+    const exponent = parseInt(exponentTop + exponentContinuation, 2) - BIAS;
+    const declets = coefficientContinuation.match(/[01]{10}/g).map(decodeDPD);
+    return { value: finite(sign, BigInt(String(msd) + declets.join('')), exponent), error: null };
   }
 
   /** Feature 1: parse -> normalize -> encode, collecting the steps shown on the page. */

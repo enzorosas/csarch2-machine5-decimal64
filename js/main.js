@@ -44,7 +44,48 @@
    * and the result in decimal, binary and hex.
    */
   function onCalculate() {
-    // TODO
+    const mode = $('arithmetic-mode').value;
+    const steps = [];
+    const errors = [];
+    const operands = [];
+
+    for (const [name, inputId, formatId] of [['A', 'operand-a', 'operand-a-format'], ['B', 'operand-b', 'operand-b-format']]) {
+      const text = $(inputId).value;
+      if ($(formatId).value === 'hex') {
+        const decoded = Decimal64.decodeDecimal64(text);
+        if (decoded.error) errors.push(`Operand ${name}: ${decoded.error}`);
+        else {
+          operands.push(decoded.value);
+          steps.push(`Operand ${name}: hex ${text.trim()} decodes to ${Decimal64.formatValue(decoded.value)}.`);
+        }
+      } else {
+        const parsed = Decimal64.parseDecimal(text);
+        if (parsed.error) errors.push(`Operand ${name}: ${parsed.error}`);
+        else {
+          const own = [];
+          operands.push(Decimal64.normalize(parsed.value, mode, own));
+          steps.push(`Operand ${name}: ${text.trim()} as Decimal64 is ${Decimal64.formatValue(operands[operands.length - 1])}.`);
+          own.forEach((line) => steps.push(`Operand ${name}: ${line}`));
+        }
+      }
+    }
+
+    ui.showErrors(errorsOf('arithmetic'), errors);
+    if (errors.length) {
+      // clear the previous answer so it is not mistaken for this input's result
+      ui.renderSteps($('arithmetic-steps'), []);
+      ['result-decimal', 'result-binary', 'result-hex'].forEach((id) => { $(id).textContent = '–'; });
+      return;
+    }
+
+    const operate = $('operation').value === 'divide' ? Arithmetic.divide : Arithmetic.subtract;
+    const { steps: operationSteps, result } = operate(operands[0], operands[1], { mode });
+    ui.renderSteps($('arithmetic-steps'), [...steps, ...operationSteps]);
+
+    const encoding = Decimal64.encodeDecimal64(result);
+    $('result-decimal').textContent = Decimal64.formatValue(result);
+    $('result-binary').textContent = encoding.binary;
+    $('result-hex').textContent = '0x' + encoding.hex;
   }
 
   function onSubmit(handler) {
