@@ -36,9 +36,32 @@
   }
 
   /** Table of the four rounding results from Rounding.roundNumberText(). */
-  function renderRoundingResults(table, results) {
-    // TODO
-  }
+    function renderRoundingResults(table, results) {
+        if (!results || results.error) {
+            table.replaceChildren();
+            return;
+        }
+
+        const rows = [
+            ['Chopping (truncation, toward 0)', results.chopping],
+            ['Round up (toward +∞)', results.roundUp],
+            ['Round down (toward −∞)', results.roundDown],
+            ['Round to nearest, ties to even', results.tiesToEven],
+        ];
+
+        table.replaceChildren(
+            el('thead', {}, el('tr', {}, [
+                el('th', { textContent: 'Rounding method' }),
+                el('th', { textContent: 'Result' }),
+            ])),
+            el('tbody', {}, rows.map(([label, value]) =>
+                el('tr', {}, [
+                    el('td', { textContent: label }),
+                    el('td', { textContent: value }),
+                ]),
+            )),
+        );
+    }
 
   function fillModeSelect(select, modes) {
     select.replaceChildren(...modes.map((m) => el('option', { value: m.id, textContent: m.label })));

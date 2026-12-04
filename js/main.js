@@ -34,9 +34,20 @@
   }
 
   /** Feature 2. Use Rounding.roundNumberText with the input, base and digit count. */
-  function onRound() {
-    // TODO
-  }
+    function onRound() {
+        const text = $('rounding-input').value;
+        const base = $('rounding-base').value;
+        const digits = Number($('rounding-digits').value);
+
+        const result = Rounding.roundNumberText(text, base, digits);
+        ui.showErrors(errorsOf('rounding'), result.error ? [result.error] : []);
+
+        if (result.error) {
+            $('rounding-results').replaceChildren();
+            return;
+        }
+        ui.renderRoundingResults($('rounding-results'), result);
+    }
 
   /**
    * Feature 3. Read each operand as decimal (Decimal64.parseDecimal + normalize) or IEEE hex
