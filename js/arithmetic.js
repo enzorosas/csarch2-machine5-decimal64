@@ -1,6 +1,6 @@
 /**
  * Feature 3: Decimal64 subtraction and division using the GRS method.
- * No DOM code, so it can be tested in Node: `node tests/decimal64.test.js`.
+ * No DOM code, so it can be tested in Node: `node tests/arithmetic.test.js`.
  *
  * Both functions take values in the shape described in decimal64.js and return
  *   { steps: string[], result: value }
@@ -47,17 +47,22 @@
       return { steps, result: Decimal64.infinity(b.sign ^ 1) };
     }
 
+    // A - B is done as A + (-B), so B's sign is flipped once here.
     const signA = a.sign;
     const signB = b.sign ^ 1;
     steps.push(`A - B = (${signA ? '-' : '+'}|A|) + (${signB ? '-' : '+'}|B|): the signs ${signA === signB ? 'are equal, so add the magnitudes' : 'differ, so subtract the smaller magnitude from the larger'}.`);
 
+    // An exact zero keeps the smaller operand exponent (IEEE 754 preferred exponent), clamped to the format.
     const zeroExponent = Math.max(EXPONENT_MIN, Math.min(EXPONENT_MAX, Math.min(a.exponent, b.exponent)));
     if (a.coefficient === 0n && b.coefficient === 0n) {
+      // IEEE 754: x - x is +0, except -0 when rounding toward -Infinity.
       const sign = signA === signB ? signA : (mode === 'down' ? 1 : 0);
       steps.push(`Special case: both operands are zero, so the result is ${sign ? '-' : '+'}0.`);
       return { steps, result: Decimal64.finite(sign, 0n, zeroExponent) };
     }
 
+    // Adjusted exponent = exponent of the most significant digit. The larger one sets the frame,
+    // and `unit` is the exponent of the last of the `precision` kept digits.
     const adjustedA = a.coefficient === 0n ? -Infinity : a.exponent + a.coefficient.toString().length - 1;
     const adjustedB = b.coefficient === 0n ? -Infinity : b.exponent + b.coefficient.toString().length - 1;
     const frameExponent = Math.max(adjustedA, adjustedB);
@@ -74,6 +79,7 @@
         kept = v.coefficient * 10n ** BigInt(v.exponent - unit);
       } else if (v.coefficient !== 0n) {
         const digits = v.coefficient.toString();
+        // Past digits.length + 2 places, G and R are 0 and only S can be set, so the shift is capped.
         const dropCount = Math.min(unit - v.exponent, digits.length + 2);
         const padded = digits.padStart(dropCount, '0');
         const dropped = padded.slice(padded.length - dropCount);
@@ -84,6 +90,7 @@
       }
       const keptText = kept.toString().padStart(precision, '0');
       steps.push(`${name} = ${keptText[0]}.${keptText.slice(1)}  G = ${guard}  R = ${round}  S = ${sticky}  x 10^${frameExponent}`);
+      // G, R and S ride along as three extra low digits so the add/subtract borrows and carries through them.
       extended.push(kept * 1000n + BigInt(guard * 100 + round * 10 + sticky));
     }
 
@@ -111,7 +118,8 @@
     }
 
     const totalDigits = total.toString();
-    const totalUnit = unit - 3;
+    const totalUnit = unit - 3; // the three G, R, S digits
+    // Clamping to EXPONENT_MIN keeps tiny results subnormal: fewer than `precision` digits survive.
     const target = Math.max(totalUnit + totalDigits.length - precision, EXPONENT_MIN);
     steps.push(`Normalize: ${totalDigits[0]}.${totalDigits.slice(1)} x 10^${totalUnit + totalDigits.length - 1} (the aligned frame was 10^${frameExponent}).`);
 
@@ -139,6 +147,7 @@
 
     let result = Decimal64.finite(sign, coefficient, exponent);
     if (exponent > EXPONENT_MAX) {
+      // IEEE 754 overflow: nearest, or rounding toward this sign's infinity, gives Infinity; other modes stop at the largest finite value.
       const toInfinity = mode === 'nearest-even' || (mode === 'up' && sign === 0) || (mode === 'down' && sign === 1);
       steps.push(`Overflow: exponent ${exponent} is above ${EXPONENT_MAX}, so the result is ${toInfinity ? 'Infinity' : 'the largest finite number'}.`);
       result = toInfinity ? Decimal64.infinity(sign) : Decimal64.finite(sign, 10n ** BigInt(precision) - 1n, EXPONENT_MAX);
@@ -186,6 +195,7 @@
       return { steps, result: Decimal64.finite(sign, 0n, Math.max(EXPONENT_MIN, Math.min(EXPONENT_MAX, a.exponent - b.exponent))) };
     }
 
+    // Scale the dividend by 10^k so the integer quotient has at least precision + 2 digits (room for G and R).
     const k = precision + 2 - a.coefficient.toString().length + b.coefficient.toString().length;
     const dividend = k >= 0 ? a.coefficient * 10n ** BigInt(k) : a.coefficient;
     const divisor = k >= 0 ? b.coefficient : b.coefficient * 10n ** BigInt(-k);
@@ -204,6 +214,7 @@
     const kept = BigInt(padded.slice(0, padded.length - dropCount) || '0');
     const guard = Number(dropped[0] || 0);
     const round = Number(dropped[1] || 0);
+    // A non-zero remainder means more non-zero digits follow, so it also sets S.
     const sticky = /[1-9]/.test(dropped.slice(2)) || remainder !== 0n ? 1 : 0;
     let coefficient = Rounding.roundWithGRS({ sign, kept, guard, round, sticky, mode });
     let exponent = target;
@@ -216,6 +227,7 @@
 
     let result = Decimal64.finite(sign, coefficient, exponent);
     if (exponent > EXPONENT_MAX) {
+      // IEEE 754 overflow: nearest, or rounding toward this sign's infinity, gives Infinity; other modes stop at the largest finite value.
       const toInfinity = mode === 'nearest-even' || (mode === 'up' && sign === 0) || (mode === 'down' && sign === 1);
       steps.push(`Overflow: exponent ${exponent} is above ${EXPONENT_MAX}, so the result is ${toInfinity ? 'Infinity' : 'the largest finite number'}.`);
       result = toInfinity ? Decimal64.infinity(sign) : Decimal64.finite(sign, 10n ** BigInt(precision) - 1n, EXPONENT_MAX);
