@@ -3,7 +3,7 @@
 CSARCH2 Simulation Project 2, Term 1 AY 2026-2027
 
 - **Live site:** https://csarch2-machine5-decimal64.vercel.app
-- **Video walkthrough (YouTube, 5–8 min):** _pending_
+- **Video walkthrough (YouTube, 5–8 min):** https://www.youtube.com/watch?v=nSEVozkpvwk
 - **Group members:**
 
 | Member | Part |
